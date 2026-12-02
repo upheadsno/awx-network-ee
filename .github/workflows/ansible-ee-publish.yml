@@ -55,6 +55,15 @@ jobs:
           --tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${GITHUB_REF##*/} \
           --container-runtime docker \
           -v 3
+      # Every Python package in the image must be listed in the constraints
+      # file at the version installed. A difference means a package floated or
+      # the file is stale; see "Python packages" in the README.
+      - name: Check Python packages against constraints
+        run: |
+          docker run --rm ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
+            python3.12 -m pip list --format=freeze --disable-pip-version-check \
+            | LC_ALL=C sort \
+            | diff -u dependencies/constraints.txt -
       # Push only where the login above ran. On a PR the build is the check;
       # an unauthenticated push fails the job even though the image is fine.
       - name: Push AWX EE image

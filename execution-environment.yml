@@ -17,6 +17,15 @@ images:
 additional_build_files:
   - src: files/ansible.cfg
     dest: configs
+  - src: dependencies/constraints.txt
+    dest: configs
 additional_build_steps:
   prepend_base:
+    # Lock every Python package, transitive ones included. PIP_CONSTRAINT is
+    # read by every pip call in every build stage, so no step can float.
+    - COPY _build/configs/constraints.txt /etc/pip-constraints.txt
+    - ENV PIP_CONSTRAINT=/etc/pip-constraints.txt
     - RUN dnf install -y --allowerasing curl
+  append_final:
+    # Build-time only: a pip install inside a running EE is not constrained.
+    - ENV PIP_CONSTRAINT=
