@@ -1,0 +1,40 @@
+# Base image for the AWX execution environment.
+#
+# CentOS Stream 9 with every system package the EE needs already installed,
+# so the EE build finds them present and installs nothing from the live
+# repositories. Published to ghcr.io/upheadsno/awx-network-ee-base by
+# .github/workflows/ee-base-publish.yml. See "Base image" in the README.
+#
+# Keep the list in step with its sources. If the EE ever needs a package that
+# is missing here, the EE build installs it from the live repositories again.
+FROM quay.io/centos/centos:stream9
+
+# Links the GHCR package to this repository, so the repository's workflows
+# can pull it with their own token.
+LABEL org.opencontainers.image.source="https://github.com/upheadsno/awx-network-ee"
+
+# --allowerasing: curl replaces the image's curl-minimal, as in the EE build.
+RUN dnf install -y --allowerasing \
+      # execution-environment.yml: prepend_base and python_interpreter
+      curl \
+      python3.12 \
+      # dependencies/bindep.txt
+      bind-utils \
+      ca-certificates \
+      git-core \
+      glibc-all-langpacks \
+      langpacks-en \
+      python3.12-devel \
+      # bindep.txt of the Ansible collections, runtime entries for CentOS 9.
+      # The builder stage's compile-only packages (gcc, libssh-devel) are
+      # left out: they never reach the final image.
+      git \
+      libssh \
+      make \
+      python3-cffi \
+      python3-cryptography \
+      python3-lxml \
+      python3-pycparser \
+      python3-six \
+      rsync \
+    && dnf clean all

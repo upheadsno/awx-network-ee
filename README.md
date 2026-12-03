@@ -53,3 +53,18 @@ A version in `requirements.txt` that disagrees with `constraints.txt` fails the 
 5. Review `git diff dependencies/constraints.txt`. Every changed line is a version that will change in AWX. Commit the file together with the change that caused it.
 
 To change only a few packages, edit their lines in `constraints.txt` by hand instead of emptying it, and let the CI check confirm the result.
+
+## Base image
+
+`base/Containerfile` defines `ghcr.io/upheadsno/awx-network-ee-base`: CentOS Stream 9 with every system package the execution environment needs already installed. An EE built on it installs no system package from the live CentOS repositories, so its system packages are those of the base image.
+
+The package list in the Containerfile comes from three places: what `execution-environment.yml` installs itself (`curl`, `python3.12`), `dependencies/bindep.txt`, and the runtime entries in the `bindep.txt` files of the Ansible collections. A change to any of them may need a change to the list.
+
+The EE does not use the base image yet. It still builds from `quay.io/centos/centos:stream9`.
+
+### Publishing a new base image
+
+1. In GitHub, open Actions, select "Publish AWX EE base image" and run it on `dev`.
+2. The job pushes `ghcr.io/upheadsno/awx-network-ee-base:YYYYMMDD` and shows the image reference with its digest in the job summary.
+
+Each run builds from the current upstream image and repositories, so two runs give different images. Refer to the image by digest, not by the dated tag: a second run on the same day moves the tag.

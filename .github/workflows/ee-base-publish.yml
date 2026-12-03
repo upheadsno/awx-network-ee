@@ -1,0 +1,50 @@
+name: Publish AWX EE base image
+# Run by hand when the system packages should be refreshed. Each run builds
+# from the current quay.io/centos/centos:stream9 and the live CentOS
+# repositories, so two runs give different images. See "Base image" in the
+# README.
+on:
+  workflow_dispatch:
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-base
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Log into registry ${{ env.REGISTRY }}
+        uses: docker/login-action@v3.4.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set image tag
+        run: echo "TAG=${REGISTRY}/${IMAGE_NAME}:$(date +%Y%m%d)" >> "$GITHUB_ENV"
+      - name: Build base image
+        run: |
+          docker build --pull --no-cache \
+            --file base/Containerfile \
+            --tag "$TAG" \
+            base
+      - name: Push base image
+        run: docker push "$TAG"
+      # The digest, not the tag, is what execution-environment.yml refers to.
+      # A second run on the same day moves the dated tag; the digest stays.
+      - name: Write digest to job summary
+        run: |
+          REF=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$TAG" \
+            | grep "^${REGISTRY}/${IMAGE_NAME}@sha256:")
+          echo "Pushed $REF"
+          {
+            echo "## Base image published"
+            echo
+            echo "| | |"
+            echo "| -- | -- |"
+            echo "| Tag | \`$TAG\` |"
+            echo "| Reference | \`$REF\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
